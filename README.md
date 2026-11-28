@@ -29,9 +29,12 @@ OpenStreetMap als kaartlaag en de luchtfoto van PDOK als tweede laag.
    Vink ook de vervoermiddelen aan waarvoor de route geldt (lopend, auto,
    fiets/scooter; meerdere mogelijk); die bepalen het icoontje en het filter. Een eigen emoji invullen kan ook.
 5. Zet de routes met **↑ Omhoog** en **↓ Omlaag** in de gewenste volgorde.
-6. Klik op **Opslaan in routes.js**. Lokaal (zie hieronder) wordt `routes.js`
+6. Stel onderaan bij **Autoroutes open** in tussen welke tijden auto's naar binnen
+   kunnen. Bezoekers zien die tijden bij de autoroutes, met een waarschuwing als
+   het op dat moment gesloten is.
+7. Klik op **Opslaan in routes.js**. Lokaal (zie hieronder) wordt `routes.js`
    direct bijgewerkt; online wordt het bestand gedownload en vervang je het zelf.
-7. Commit en push `routes.js` om de wijziging te publiceren.
+8. Commit en push `routes.js` om de wijziging te publiceren.
 
 Tussentijdse wijzigingen worden alleen in de eigen browser bewaard. Staat daar nog
 een oud concept, dan laadt **Concept wissen** de inhoud van `routes.js` opnieuw in.

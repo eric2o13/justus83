@@ -37,6 +37,11 @@
   .btn { display: inline-block; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 9px 12px; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
   .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
   .btn.danger { color: var(--accent); }
+  .notice { background: #fff4d6; border: 1px solid #e6c766; border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; }
+  .notice.closed { background: #fde8e4; border-color: var(--accent); }
+  .notice strong { display: block; color: var(--accent); }
+  #editor .times { display: flex; gap: 10px; }
+  #editor .times label { flex: 1; }
   .btn:disabled { opacity: .4; cursor: default; }
   .home-icon { background: var(--accent); color: #fff; font-weight: 800; font-size: 15px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
   .home-icon span { transform: rotate(45deg); }
@@ -96,6 +101,8 @@
       gmaps: 'Navigeer naar startpunt (Google Maps)',
       locate: 'Toon mijn locatie',
       noloc: 'Locatie niet beschikbaar.',
+      carHours: 'Met de auto kun je alleen tussen {from} en {to} uur naar binnen.',
+      carClosed: 'Nu gesloten voor auto\u2019s.',
       aerial: 'Luchtfoto', street: 'Kaart', other: 'English'
     },
     en: {
@@ -106,6 +113,8 @@
       gmaps: 'Navigate to starting point (Google Maps)',
       locate: 'Show my location',
       noloc: 'Location unavailable.',
+      carHours: 'Cars can only enter between {from} and {to}.',
+      carClosed: 'Currently closed for cars.',
       aerial: 'Aerial photo', street: 'Map', other: 'Nederlands'
     }
   };
@@ -141,7 +150,11 @@
   if (EDIT) {
     try {
       var draft = localStorage.getItem(DRAFT_KEY);
-      if (draft) data = JSON.parse(draft);
+      if (draft) {
+        var saved = data;
+        data = JSON.parse(draft);
+        if (!data.hours && saved.hours) data.hours = saved.hours; // concept van voor de openingstijden
+      }
     } catch (e) { /* geen opslag beschikbaar */ }
   }
   var selected = null; // route-object
@@ -243,6 +256,16 @@
     });
 
     var d = $('detail'); d.textContent = '';
+    var ch = data.hours && data.hours.car;
+    var carShown = modeFilter === 'car' || (!modeFilter && selected && hasMode(selected, 'car'));
+    if (ch && ch.from && ch.to && carShown) {
+      var now = new Date(), hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+      var closed = hm < ch.from || hm >= ch.to;
+      var note = el('p', { class: 'notice' + (closed ? ' closed' : '') });
+      if (closed) note.appendChild(el('strong', null, t.carClosed));
+      note.appendChild(document.createTextNode('\uD83D\uDD57 ' + t.carHours.replace('{from}', ch.from).replace('{to}', ch.to)));
+      d.appendChild(note);
+    }
     if (selected) {
       var steps = (selected.steps && (selected.steps[lang] && selected.steps[lang].length ? selected.steps[lang] : selected.steps.nl)) || [];
       var ol = el('ol', { style: '--c:' + selected.color });
@@ -344,6 +367,22 @@
       row.appendChild(undo); row.appendChild(prev); row.appendChild(del);
       box.appendChild(row);
     }
+
+    var hours = (data.hours && data.hours.car) || {};
+    box.appendChild(el('label', null, 'Autoroutes open (leeg = geen melding)'));
+    var times = el('div', { class: 'times' });
+    ['from', 'to'].forEach(function (k) {
+      var l = el('label', null, k === 'from' ? 'Van' : 'Tot');
+      var i = el('input', { type: 'time' }); i.value = hours[k] || '';
+      i.addEventListener('change', function () {
+        hours[k] = i.value;
+        if (hours.from || hours.to) { data.hours = data.hours || {}; data.hours.car = hours; }
+        else if (data.hours) delete data.hours.car;
+        save(); render(false);
+      });
+      l.appendChild(i); times.appendChild(l);
+    });
+    box.appendChild(times);
 
     var bottom = el('div', { class: 'actions' });
     var dl = el('button', { type: 'button', class: 'btn primary' }, 'Opslaan in routes.js');
