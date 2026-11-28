@@ -26,6 +26,8 @@ OpenStreetMap als kaartlaag en de luchtfoto van PDOK als tweede laag.
    van startpunt tot deur. Sleep een punt om het te verplaatsen, klik erop om het
    te verwijderen.
 4. Vul de naam en de loopstappen in (één stap per regel, Nederlands en Engels).
+   Kies ook het vervoermiddel (lopend, auto of fiets/scooter); dat bepaalt het
+   icoontje bij de route. Een eigen emoji invullen kan ook.
 5. Klik op **Download routes.js** en vervang het bestand in deze repo.
 
 Tussentijdse wijzigingen worden alleen in de eigen browser bewaard. Staat daar nog
