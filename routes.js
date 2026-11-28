@@ -21,16 +21,20 @@ window.ROUTE_DATA = {
           4.431302
         ],
         [
-          51.91553,
-          4.431031
+          51.915614,
+          4.431342
         ],
         [
-          51.915773,
-          4.430859
+          51.915851,
+          4.431165
         ],
         [
-          51.915937,
-          4.430824
+          51.915962,
+          4.430929
+        ],
+        [
+          51.915932,
+          4.430819
         ]
       ],
       "steps": {
@@ -91,8 +95,8 @@ window.ROUTE_DATA = {
     {
       "id": "route-mx0x3ykl",
       "name": {
-        "nl": "Vanaf de Spaansebocht",
-        "en": "From the Spaansebocht"
+        "nl": "Vanaf de Spaansebocht - Deur 1",
+        "en": "From the Spaansebocht - Door 1"
       },
       "mode": "walk",
       "color": "#b0329a",
@@ -132,8 +136,8 @@ window.ROUTE_DATA = {
     {
       "id": "route-mx0x8ozy",
       "name": {
-        "nl": "Vanaf de Pieter Langendijkstraat",
-        "en": "From the Pieter Langendijkstraat"
+        "nl": "Pieter Langendijkstraat - Deur 1",
+        "en": "Pieter Langendijkstraat - Door 1"
       },
       "mode": "walk",
       "color": "#d9822b",
@@ -169,6 +173,118 @@ window.ROUTE_DATA = {
           "Turn right, then turn left after the lawn",
           "Ring the bell for #83 again at the brown stairway door (or the grey elevator door around the corner)",
           "Once upstairs, it's the first door on your left"
+        ]
+      }
+    },
+    {
+      "id": "route-mx100qax",
+      "name": {
+        "nl": "Pieter Langendijkstraat - Deur 2",
+        "en": "Pieter Langendijkstraat - Door 2"
+      },
+      "modes": [
+        "walk"
+      ],
+      "color": "#0f8b8d",
+      "points": [
+        [
+          51.915569,
+          4.431862
+        ],
+        [
+          51.915523,
+          4.431701
+        ],
+        [
+          51.915589,
+          4.431656
+        ],
+        [
+          51.915533,
+          4.43139
+        ],
+        [
+          51.915847,
+          4.431173
+        ],
+        [
+          51.915954,
+          4.430923
+        ],
+        [
+          51.915909,
+          4.430781
+        ]
+      ],
+      "steps": {
+        "nl": [
+          "Bel aan bij #83 bij de glazen deur",
+          "Ga door de volgende glazen deur op de begane grond",
+          "Ga naar rechts en na het grasveld naar links.",
+          "Bel nogmaals aan bij de bruine trapdeur (of de grijze liftdeur om de hoek)  bij #83",
+          "Wanneer boven is het de eerste deur aan je linkerhand"
+        ],
+        "en": [
+          "Ring the bell for #83 at the glass door",
+          "Go through the next glass door on the ground floor",
+          "Turn right, then turn left after the lawn",
+          "Ring the bell for #83 again at the brown stairway door (or the grey elevator door around the corner)",
+          "Once upstairs, it's the first door on your left"
+        ]
+      }
+    },
+    {
+      "id": "route-mx102poz",
+      "name": {
+        "nl": "Vanaf de Spaansebocht - Deur 2",
+        "en": "From the Spaansebocht - Door 2"
+      },
+      "modes": [
+        "walk"
+      ],
+      "color": "#7a4fd6",
+      "points": [
+        [
+          51.915247,
+          4.430634
+        ],
+        [
+          51.915295,
+          4.430824
+        ],
+        [
+          51.915359,
+          4.430776
+        ],
+        [
+          51.915455,
+          4.431071
+        ],
+        [
+          51.915758,
+          4.430854
+        ],
+        [
+          51.915958,
+          4.43091
+        ],
+        [
+          51.915924,
+          4.430776
+        ]
+      ],
+      "steps": {
+        "nl": [
+          "Bel aan bij de glazen deur op #83",
+          "Loop door de volgende glazen deur op de begane grond",
+          "Ga naar links en na het grasveld naar rechts",
+          "Bel aan bij de liftdeur (of om de hoek bij de trapdeur)"
+        ],
+        "en": [
+          "Ring the bell for #83 at the glass door",
+          "Walk through the next glass door on the ground floor",
+          "Turn left, then turn right after the lawn",
+          "Ring the bell at the elevator door (or at the stairway door around the corner)"
         ]
       }
     }
