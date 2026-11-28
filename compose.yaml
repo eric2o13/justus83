@@ -1,0 +1,9 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8000:80"
+    volumes:
+      # Live meekijken met lokale wijzigingen (bv. een nieuwe routes.js), zonder rebuild.
+      # De hele map, zodat ook een vervangen bestand direct zichtbaar is.
+      - .:/usr/share/nginx/html:ro

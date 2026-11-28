@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Route naar Justus van Effenstraat 83</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --ink:#1c2430; --muted:#5d6878; --line:#dfe3ea; --bg:#f6f4ef; --accent:#c8412b; --card:#fff; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  #app { display: flex; flex-direction: column; height: 100%; }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--ink); color: #fff; }
+  header h1 { font-size: 18px; margin: 0; }
+  header p { margin: 2px 0 0; font-size: 14px; opacity: .85; }
+  header .grow { flex: 1; min-width: 0; }
+  #lang { background: none; color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 14px; cursor: pointer; }
+  #main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #map { flex: 0 0 52%; min-height: 240px; background: #ddd; }
+  #panel { flex: 1; overflow-y: auto; padding: 14px 16px 28px; }
+  @media (min-width: 860px) {
+    #main { flex-direction: row-reverse; }
+    #map { flex: 1; }
+    #panel { flex: 0 0 380px; border-right: 1px solid var(--line); }
+  }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  #chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 2px solid var(--c, var(--ink)); background: var(--card); color: var(--ink); border-radius: 999px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--c, var(--ink)); color: #fff; }
+  .empty { color: var(--muted); background: var(--card); border: 1px dashed var(--line); border-radius: 10px; padding: 14px; }
+  #detail { margin-top: 16px; }
+  #detail ol { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  #detail li { counter-increment: s; position: relative; padding: 10px 12px 10px 48px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+  #detail li::before { content: counter(s); position: absolute; left: 12px; top: 9px; width: 26px; height: 26px; border-radius: 50%; background: var(--c, var(--ink)); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .btn { display: inline-block; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 9px 12px; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.danger { color: var(--accent); }
+  .home-icon { background: var(--accent); color: #fff; font-weight: 800; font-size: 15px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+  .home-icon span { transform: rotate(45deg); }
+  .start-icon { background: #fff; border: 4px solid var(--c); border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  .pt-icon { background: #fff; border: 3px solid var(--ink); border-radius: 50%; cursor: move; }
+  .me-icon { background: #1a73e8; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 6px rgba(26,115,232,.25); }
+  .route-line { stroke-dasharray: 2 14; animation: march 1s linear infinite; }
+  @keyframes march { to { stroke-dashoffset: -16; } }
+  @media (prefers-reduced-motion: reduce) { .route-line { animation: none; } }
+  /* editor */
+  #editor { margin-top: 20px; padding: 14px; background: #fff8e1; border: 1px solid #e8d48a; border-radius: 10px; }
+  #editor label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  #editor input, #editor textarea { width: 100%; font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid #cfc7a4; border-radius: 6px; }
+  #editor textarea { min-height: 96px; resize: vertical; }
+  #editor .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="grow">
+      <h1>Justus van Effenstraat 83</h1>
+      <p id="sub"></p>
+    </div>
+    <button id="lang" type="button"></button>
+  </header>
+  <div id="main">
+    <div id="map"></div>
+    <section id="panel">
+      <h2 id="q"></h2>
+      <div id="chips"></div>
+      <div id="detail"></div>
+      <div id="editor" hidden></div>
+    </section>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="routes.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var T = {
+    nl: {
+      sub: 'Galerij, 1e verdieping – midden van het complex',
+      q: 'Vanaf welke kant kom je?',
+      none: 'Er zijn nog geen routes ingesteld.',
+      pick: 'Kies hierboven waar je vandaan komt. De route verschijnt op de kaart.',
+      gmaps: 'Navigeer naar startpunt (Google Maps)',
+      locate: 'Toon mijn locatie',
+      noloc: 'Locatie niet beschikbaar.',
+      aerial: 'Luchtfoto', street: 'Kaart', other: 'English'
+    },
+    en: {
+      sub: 'Gallery, 1st floor (one level up) – middle of the complex',
+      q: 'Which side are you coming from?',
+      none: 'No routes have been set up yet.',
+      pick: 'Choose where you are coming from. The route will appear on the map.',
+      gmaps: 'Navigate to starting point (Google Maps)',
+      locate: 'Show my location',
+      noloc: 'Location unavailable.',
+      aerial: 'Aerial photo', street: 'Map', other: 'Nederlands'
+    }
+  };
+  var COLORS = ['#1f6feb', '#2e8b57', '#b0329a', '#d9822b', '#0f8b8d', '#7a4fd6'];
+  var DRAFT_KEY = 'justus-route-draft';
+
+  var params = new URLSearchParams(location.search);
+  var EDIT = params.has('edit');
+  var lang = params.get('lang') || ((navigator.language || 'nl').toLowerCase().indexOf('nl') === 0 ? 'nl' : 'en');
+  if (!T[lang]) lang = 'nl';
+
+  var data = JSON.parse(JSON.stringify(window.ROUTE_DATA || { home: [51.9175, 4.437], routes: [] }));
+  if (EDIT) {
+    try {
+      var draft = localStorage.getItem(DRAFT_KEY);
+      if (draft) data = JSON.parse(draft);
+    } catch (e) { /* geen opslag beschikbaar */ }
+  }
+  var selected = null; // route-object
+  var wanted = params.get('route');
+  if (wanted) selected = data.routes.filter(function (r) { return r.id === wanted; })[0] || null;
+  if (!selected && data.routes.length === 1) selected = data.routes[0];
+
+  // ---------- kaart ----------
+  var map = L.map('map').setView(data.home, 18);
+  var aerial = L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', {
+    maxZoom: 22, maxNativeZoom: 21, attribution: 'Luchtfoto &copy; <a href="https://www.pdok.nl">PDOK</a> (CC BY 4.0)'
+  });
+  var street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 22, maxNativeZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  });
+  street.addTo(map);
+  var layerCtl = null;
+  function buildLayerControl() {
+    if (layerCtl) layerCtl.remove();
+    var o = {}; o[T[lang].street] = street; o[T[lang].aerial] = aerial;
+    layerCtl = L.control.layers(o, null, { collapsed: false }).addTo(map);
+  }
+
+  var homeMarker = L.marker(data.home, {
+    draggable: EDIT, zIndexOffset: 1000,
+    icon: L.divIcon({ className: '', html: '<div class="home-icon" style="width:36px;height:36px"><span>83</span></div>', iconSize: [36, 36], iconAnchor: [4, 36] })
+  }).addTo(map);
+  homeMarker.on('dragend', function () {
+    var p = homeMarker.getLatLng(); data.home = [round(p.lat), round(p.lng)]; save();
+  });
+
+  var routeLayer = L.layerGroup().addTo(map);
+  var meMarker = null;
+
+  function round(n) { return Math.round(n * 1e6) / 1e6; }
+  function txt(obj) { return (obj && (obj[lang] || obj.nl || obj.en)) || ''; }
+  function el(tag, attrs, text) {
+    var n = document.createElement(tag);
+    for (var k in attrs || {}) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function $(id) { return document.getElementById(id); }
+
+  function drawRoute(fit) {
+    routeLayer.clearLayers();
+    if (!selected) return;
+    var pts = selected.points || [];
+    if (pts.length > 1) {
+      L.polyline(pts, { color: '#fff', weight: 9, opacity: .9, interactive: false }).addTo(routeLayer);
+      L.polyline(pts, { color: selected.color, weight: 5, lineCap: 'round', className: 'route-line', interactive: false }).addTo(routeLayer);
+    }
+    if (EDIT) {
+      pts.forEach(function (p, i) {
+        var m = L.marker(p, { draggable: true, icon: L.divIcon({ className: '', html: '<div class="pt-icon" style="width:16px;height:16px"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }) });
+        m.on('drag', function () { var q = m.getLatLng(); pts[i] = [round(q.lat), round(q.lng)]; });
+        m.on('dragend', function () { save(); drawRoute(false); });
+        m.on('click', function () { pts.splice(i, 1); save(); drawRoute(false); });
+        m.addTo(routeLayer);
+      });
+    } else if (pts.length) {
+      L.marker(pts[0], { interactive: false, icon: L.divIcon({ className: '', html: '<div class="start-icon" style="width:20px;height:20px;--c:' + selected.color + '"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }) }).addTo(routeLayer);
+    }
+    if (fit && pts.length) map.fitBounds(L.latLngBounds(pts.concat([data.home])), { padding: [40, 40], maxZoom: 20 });
+  }
+
+  // ---------- paneel ----------
+  function render(fit) {
+    var t = T[lang];
+    document.documentElement.lang = lang;
+    $('sub').textContent = t.sub;
+    $('q').textContent = t.q;
+    $('lang').textContent = t.other;
+    buildLayerControl();
+
+    var chips = $('chips'); chips.textContent = '';
+    if (!data.routes.length) chips.appendChild(el('p', { class: 'empty' }, t.none));
+    data.routes.forEach(function (r) {
+      var b = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(r === selected), style: '--c:' + r.color }, txt(r.name) || '…');
+      b.addEventListener('click', function () { selected = r; render(true); });
+      chips.appendChild(b);
+    });
+
+    var d = $('detail'); d.textContent = '';
+    if (selected) {
+      var steps = (selected.steps && (selected.steps[lang] && selected.steps[lang].length ? selected.steps[lang] : selected.steps.nl)) || [];
+      var ol = el('ol', { style: '--c:' + selected.color });
+      steps.forEach(function (s) { ol.appendChild(el('li', null, s)); });
+      d.appendChild(ol);
+    } else if (data.routes.length) {
+      d.appendChild(el('p', { class: 'empty' }, t.pick));
+    }
+    var actions = el('div', { class: 'actions' });
+    if (selected && selected.points && selected.points.length) {
+      var s0 = selected.points[0];
+      actions.appendChild(el('a', { class: 'btn primary', target: '_blank', rel: 'noopener', href: 'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + s0[0] + ',' + s0[1] }, t.gmaps));
+    }
+    var loc = el('button', { type: 'button', class: 'btn' }, t.locate);
+    loc.addEventListener('click', function () { map.locate({ watch: true, enableHighAccuracy: true }); });
+    actions.appendChild(loc);
+    d.appendChild(actions);
+
+    drawRoute(fit);
+    if (EDIT) renderEditor();
+  }
+
+  map.on('locationfound', function (e) {
+    if (!meMarker) {
+      meMarker = L.marker(e.latlng, { interactive: false, icon: L.divIcon({ className: '', html: '<div class="me-icon" style="width:18px;height:18px"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
+      var b = L.latLngBounds([e.latlng, data.home]);
+      if (selected && selected.points) b.extend(selected.points);
+      map.fitBounds(b, { padding: [40, 40], maxZoom: 20 });
+    } else meMarker.setLatLng(e.latlng);
+  });
+  map.on('locationerror', function () { alert(T[lang].noloc); });
+
+  $('lang').addEventListener('click', function () { lang = lang === 'nl' ? 'en' : 'nl'; render(false); });
+
+  // ---------- bewerkmodus (index.html?edit) ----------
+  function save() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); } catch (e) {} }
+
+  function renderEditor() {
+    var box = $('editor'); box.hidden = false; box.textContent = '';
+    box.appendChild(el('h2', null, 'Bewerkmodus'));
+    box.appendChild(el('p', { class: 'hint' }, 'Sleep de rode 83-marker naar je voordeur. Kies of maak een route en klik op de kaart om punten toe te voegen (van startpunt naar de deur). Sleep een punt om het te verplaatsen, klik erop om het te verwijderen.'));
+
+    var top = el('div', { class: 'actions' });
+    var add = el('button', { type: 'button', class: 'btn primary' }, '+ Nieuwe route');
+    add.addEventListener('click', function () {
+      var r = { id: 'route-' + Date.now().toString(36), name: { nl: 'Nieuwe route', en: '' }, color: COLORS[data.routes.length % COLORS.length], points: [], steps: { nl: [], en: [] } };
+      data.routes.push(r); selected = r; save(); render(false);
+    });
+    top.appendChild(add);
+    box.appendChild(top);
+
+    if (selected) {
+      var r = selected;
+      field(box, 'Naam (NL) – bv. "Vanaf de Mathenesserdijk"', 'input', r.name.nl, function (v) { r.name.nl = v; refreshChips(); });
+      field(box, 'Naam (EN)', 'input', r.name.en, function (v) { r.name.en = v; });
+      field(box, 'Stappen (NL), één per regel', 'textarea', (r.steps.nl || []).join('\n'), function (v) { r.steps.nl = lines(v); });
+      field(box, 'Stappen (EN), één per regel', 'textarea', (r.steps.en || []).join('\n'), function (v) { r.steps.en = lines(v); });
+      var row = el('div', { class: 'actions' });
+      var undo = el('button', { type: 'button', class: 'btn' }, 'Laatste punt weg');
+      undo.addEventListener('click', function () { r.points.pop(); save(); drawRoute(false); });
+      var del = el('button', { type: 'button', class: 'btn danger' }, 'Route verwijderen');
+      del.addEventListener('click', function () {
+        if (!confirm('Route "' + r.name.nl + '" verwijderen?')) return;
+        data.routes.splice(data.routes.indexOf(r), 1); selected = null; save(); render(false);
+      });
+      var prev = el('button', { type: 'button', class: 'btn' }, 'Tekst bijwerken');
+      prev.addEventListener('click', function () { render(false); });
+      row.appendChild(undo); row.appendChild(prev); row.appendChild(del);
+      box.appendChild(row);
+    }
+
+    var bottom = el('div', { class: 'actions' });
+    var dl = el('button', { type: 'button', class: 'btn primary' }, 'Download routes.js');
+    dl.addEventListener('click', function () {
+      var blob = new Blob(['window.ROUTE_DATA = ' + JSON.stringify(data, null, 2) + ';\n'], { type: 'text/javascript' });
+      var a = el('a', { href: URL.createObjectURL(blob), download: 'routes.js' });
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+    var reset = el('button', { type: 'button', class: 'btn danger' }, 'Concept wissen');
+    reset.addEventListener('click', function () {
+      if (!confirm('Alle niet-gedownloade wijzigingen weggooien?')) return;
+      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+      location.reload();
+    });
+    bottom.appendChild(dl); bottom.appendChild(reset);
+    box.appendChild(bottom);
+    box.appendChild(el('p', { class: 'hint' }, 'Vervang na het downloaden het bestand routes.js naast index.html. Wijzigingen worden tussendoor in deze browser bewaard.'));
+  }
+  function lines(v) { return v.split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
+  function field(box, label, tag, value, onchange) {
+    var l = el('label', null, label);
+    var i = el(tag); i.value = value || '';
+    i.addEventListener('input', function () { onchange(i.value); save(); });
+    l.appendChild(i); box.appendChild(l);
+  }
+  function refreshChips() {
+    var btns = $('chips').querySelectorAll('.chip');
+    data.routes.forEach(function (r, i) { if (btns[i]) btns[i].textContent = txt(r.name) || '…'; });
+  }
+  if (EDIT) {
+    map.on('click', function (e) {
+      if (!selected) return;
+      selected.points.push([round(e.latlng.lat), round(e.latlng.lng)]);
+      save(); drawRoute(false);
+    });
+  }
+
+  render(true);
+})();
+</script>
+</body>
+</html>
