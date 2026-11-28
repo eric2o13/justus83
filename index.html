@@ -52,6 +52,10 @@
   #editor label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
   #editor input, #editor textarea, #editor select { width: 100%; font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid #cfc7a4; border-radius: 6px; }
   #editor textarea { min-height: 96px; resize: vertical; }
+  #editor fieldset.modes { border: 0; padding: 0; margin: 10px 0 0; }
+  #editor fieldset.modes legend { font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 4px; }
+  #editor fieldset.modes label { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; font-size: 14px; margin: 0 14px 0 0; }
+  #editor fieldset.modes input { width: auto; }
   #editor .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
 </style>
 </head>
@@ -109,8 +113,19 @@
     car: { icon: '🚗', gm: 'driving', nl: 'Met de auto', en: 'By car' },
     bike: { icon: '🚲', gm: 'bicycling', nl: 'Fiets / scooter', en: 'Bike / scooter' }
   };
-  function modeOf(r) { return MODES[r.mode] ? r.mode : 'walk'; }
-  function iconOf(r) { return r.icon || MODES[modeOf(r)].icon; }
+  // Een route kan voor meerdere vervoermiddelen gelden (r.modes); r.mode is het oude, enkele veld.
+  function modesOf(r) {
+    var list = (Array.isArray(r.modes) ? r.modes : [r.mode]).filter(function (m) { return MODES[m]; });
+    return list.length ? list : ['walk'];
+  }
+  function hasMode(r, m) { return modesOf(r).indexOf(m) >= 0; }
+  // Het vervoermiddel dat nu voor deze route telt: het actieve filter, anders het eerste.
+  function activeMode(r) { return modeFilter && hasMode(r, modeFilter) ? modeFilter : modesOf(r)[0]; }
+  function iconOf(r) {
+    if (r.icon) return r.icon;
+    if (modeFilter && hasMode(r, modeFilter)) return MODES[modeFilter].icon;
+    return modesOf(r).map(function (m) { return MODES[m].icon; }).join('');
+  }
   var modeFilter = 'car'; // standaardfilter; null = alle vervoermiddelen
   var chipButtons = [];
   var COLORS = ['#1f6feb', '#2e8b57', '#b0329a', '#d9822b', '#0f8b8d', '#7a4fd6'];
@@ -132,7 +147,7 @@
   var wanted = params.get('route');
   if (wanted) selected = data.routes.filter(function (r) { return r.id === wanted; })[0] || null;
   if (!selected && data.routes.length === 1) selected = data.routes[0];
-  if (selected) modeFilter = modeOf(selected); // een directe link (?route=) bepaalt het filter
+  if (selected && !hasMode(selected, modeFilter)) modeFilter = modesOf(selected)[0]; // een directe link (?route=) bepaalt het filter
 
   // ---------- kaart ----------
   var map = L.map('map').setView(data.home, 18);
@@ -190,7 +205,7 @@
         m.addTo(routeLayer);
       });
     } else if (pts.length) {
-      L.marker(pts[0], { interactive: false, icon: L.divIcon({ className: '', html: '<div class="start-icon" style="width:32px;height:32px;--c:' + selected.color + '"></div>', iconSize: [32, 32], iconAnchor: [16, 16] }) }).addTo(routeLayer)
+      L.marker(pts[0], { interactive: false, icon: L.divIcon({ className: '', html: '<div class="start-icon" style="min-width:32px;height:32px;padding:0 4px;white-space:nowrap;border-radius:16px;--c:' + selected.color + '"></div>', iconSize: [32, 32], iconAnchor: [16, 16] }) }).addTo(routeLayer)
         .getElement().firstChild.textContent = iconOf(selected);
     }
     if (fit && pts.length) map.fitBounds(L.latLngBounds(pts.concat([data.home])), { padding: [40, 40], maxZoom: 20 });
@@ -206,9 +221,9 @@
     buildLayerControl();
 
     var used = [];
-    data.routes.forEach(function (r) { if (used.indexOf(modeOf(r)) < 0) used.push(modeOf(r)); });
+    data.routes.forEach(function (r) { modesOf(r).forEach(function (m) { if (used.indexOf(m) < 0) used.push(m); }); });
     if (used.length < 2 || used.indexOf(modeFilter) < 0) modeFilter = null;
-    if (modeFilter && selected && modeOf(selected) !== modeFilter) selected = null;
+    if (modeFilter && selected && !hasMode(selected, modeFilter)) selected = null;
     var mbox = $('modes'); mbox.textContent = '';
     if (used.length > 1) Object.keys(MODES).forEach(function (m) {
       if (used.indexOf(m) < 0) return;
@@ -220,7 +235,7 @@
     var chips = $('chips'); chips.textContent = ''; chipButtons = [];
     if (!data.routes.length) chips.appendChild(el('p', { class: 'empty' }, t.none));
     data.routes.forEach(function (r) {
-      if (modeFilter && modeOf(r) !== modeFilter) return;
+      if (modeFilter && !hasMode(r, modeFilter)) return;
       var b = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(r === selected), style: '--c:' + r.color }, chipLabel(r));
       b.addEventListener('click', function () { selected = r; render(true); });
       chips.appendChild(b); chipButtons.push({ r: r, b: b });
@@ -238,7 +253,7 @@
     var actions = el('div', { class: 'actions' });
     if (selected && selected.points && selected.points.length) {
       var s0 = selected.points[0];
-      actions.appendChild(el('a', { class: 'btn primary', target: '_blank', rel: 'noopener', href: 'https://www.google.com/maps/dir/?api=1&travelmode=' + MODES[modeOf(selected)].gm + '&destination=' + s0[0] + ',' + s0[1] }, t.gmaps));
+      actions.appendChild(el('a', { class: 'btn primary', target: '_blank', rel: 'noopener', href: 'https://www.google.com/maps/dir/?api=1&travelmode=' + MODES[activeMode(selected)].gm + '&destination=' + s0[0] + ',' + s0[1] }, t.gmaps));
     }
     var loc = el('button', { type: 'button', class: 'btn' }, t.locate);
     loc.addEventListener('click', function () { map.locate({ watch: true, enableHighAccuracy: true }); });
@@ -272,7 +287,7 @@
     var top = el('div', { class: 'actions' });
     var add = el('button', { type: 'button', class: 'btn primary' }, '+ Nieuwe route');
     add.addEventListener('click', function () {
-      var r = { id: 'route-' + Date.now().toString(36), name: { nl: 'Nieuwe route', en: '' }, mode: 'walk', color: COLORS[data.routes.length % COLORS.length], points: [], steps: { nl: [], en: [] } };
+      var r = { id: 'route-' + Date.now().toString(36), name: { nl: 'Nieuwe route', en: '' }, modes: ['walk'], color: COLORS[data.routes.length % COLORS.length], points: [], steps: { nl: [], en: [] } };
       data.routes.push(r); selected = r; modeFilter = null; save(); render(false);
     });
     top.appendChild(add);
@@ -282,15 +297,22 @@
       var r = selected;
       field(box, 'Naam (NL) – bv. "Vanaf de Mathenesserdijk"', 'input', r.name.nl, function (v) { r.name.nl = v; refreshChips(); });
       field(box, 'Naam (EN)', 'input', r.name.en, function (v) { r.name.en = v; });
-      var ml = el('label', null, 'Vervoermiddel');
-      var sel = el('select');
+      var fs = el('fieldset', { class: 'modes' });
+      fs.appendChild(el('legend', null, 'Vervoermiddel (meerdere mogelijk)'));
       Object.keys(MODES).forEach(function (m) {
-        var o = el('option', { value: m }, MODES[m].icon + ' ' + MODES[m].nl);
-        if (m === modeOf(r)) o.selected = true;
-        sel.appendChild(o);
+        var lab = el('label');
+        var cb = el('input', { type: 'checkbox', value: m });
+        cb.checked = hasMode(r, m);
+        cb.addEventListener('change', function () {
+          var picked = Object.keys(MODES).filter(function (k) { return k === m ? cb.checked : hasMode(r, k); });
+          if (!picked.length) { cb.checked = true; return; } // minstens één vervoermiddel
+          r.modes = picked; delete r.mode;
+          modeFilter = null; save(); render(false);
+        });
+        lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + MODES[m].icon + ' ' + MODES[m].nl));
+        fs.appendChild(lab);
       });
-      sel.addEventListener('change', function () { r.mode = sel.value; modeFilter = null; save(); render(false); });
-      ml.appendChild(sel); box.appendChild(ml);
+      box.appendChild(fs);
       field(box, 'Eigen icoontje (emoji, optioneel) – bv. 🚚 of 🛵', 'input', r.icon, function (v) {
         v = v.trim(); if (v) r.icon = v; else delete r.icon; refreshChips();
       });

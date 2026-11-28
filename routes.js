@@ -45,7 +45,10 @@ window.ROUTE_DATA = {
           "When upstairs, it's the first door on the left."
         ]
       },
-      "mode": "car"
+      "modes": [
+        "walk",
+        "car"
+      ]
     },
     {
       "id": "route-mx0vks7p",
@@ -80,7 +83,10 @@ window.ROUTE_DATA = {
           "Upstairs, it's the first door on your left."
         ]
       },
-      "mode": "car"
+      "modes": [
+        "walk",
+        "car"
+      ]
     },
     {
       "id": "route-mx0x3ykl",
