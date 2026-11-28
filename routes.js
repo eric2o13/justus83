@@ -88,7 +88,6 @@ window.ROUTE_DATA = {
         ]
       },
       "modes": [
-        "walk",
         "car"
       ]
     },
@@ -285,6 +284,53 @@ window.ROUTE_DATA = {
           "Walk through the next glass door on the ground floor",
           "Turn left, then turn right after the lawn",
           "Ring the bell at the elevator door (or at the stairway door around the corner)"
+        ]
+      }
+    },
+    {
+      "id": "route-mx10rlrj",
+      "name": {
+        "nl": "Vanaf de Potgieterstraat",
+        "en": "From the Potgieterstraat"
+      },
+      "modes": [
+        "walk"
+      ],
+      "color": "#1f6feb",
+      "points": [
+        [
+          51.916388,
+          4.430567
+        ],
+        [
+          51.916335,
+          4.430603
+        ],
+        [
+          51.916316,
+          4.430529
+        ],
+        [
+          51.915946,
+          4.430777
+        ],
+        [
+          51.915931,
+          4.430723
+        ]
+      ],
+      "steps": {
+        "nl": [
+          "Bel aan bij #83 aan de bruine poortdeur aan de linkerkant",
+          "Loop de trap op naar boven",
+          "Boven, ga naar rechts en vervolgens direct naar links.",
+          "Loop de galerij af tot aan het eind."
+        ],
+        "en": [
+          "Ring the bell for #83 at the brown gate door on the left",
+          "Walk up the stairs",
+          "At the top, turn right and then immediately left",
+          "Walk along the gallery all the way to the end"
         ]
       }
     }
