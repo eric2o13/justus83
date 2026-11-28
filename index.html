@@ -111,7 +111,7 @@
   };
   function modeOf(r) { return MODES[r.mode] ? r.mode : 'walk'; }
   function iconOf(r) { return r.icon || MODES[modeOf(r)].icon; }
-  var modeFilter = null; // null = alle vervoermiddelen
+  var modeFilter = 'car'; // standaardfilter; null = alle vervoermiddelen
   var chipButtons = [];
   var COLORS = ['#1f6feb', '#2e8b57', '#b0329a', '#d9822b', '#0f8b8d', '#7a4fd6'];
   var DRAFT_KEY = 'justus-route-draft';
@@ -132,6 +132,7 @@
   var wanted = params.get('route');
   if (wanted) selected = data.routes.filter(function (r) { return r.id === wanted; })[0] || null;
   if (!selected && data.routes.length === 1) selected = data.routes[0];
+  if (selected) modeFilter = modeOf(selected); // een directe link (?route=) bepaalt het filter
 
   // ---------- kaart ----------
   var map = L.map('map').setView(data.home, 18);
