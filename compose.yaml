@@ -1,9 +1,10 @@
 services:
   web:
-    build: .
+    image: python:3-alpine
+    working_dir: /app
+    command: python server.py
     ports:
-      - "127.0.0.1:8000:80"
+      - "127.0.0.1:8000:8000"
     volumes:
-      # Live meekijken met lokale wijzigingen (bv. een nieuwe routes.js), zonder rebuild.
-      # De hele map, zodat ook een vervangen bestand direct zichtbaar is.
-      - .:/usr/share/nginx/html:ro
+      # De hele map, schrijfbaar: de bewerkmodus slaat routes.js hier direct op.
+      - .:/app

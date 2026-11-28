@@ -310,11 +310,25 @@
     }
 
     var bottom = el('div', { class: 'actions' });
-    var dl = el('button', { type: 'button', class: 'btn primary' }, 'Download routes.js');
-    dl.addEventListener('click', function () {
+    var dl = el('button', { type: 'button', class: 'btn primary' }, 'Opslaan in routes.js');
+    var status = el('p', { class: 'hint', role: 'status' });
+    function download() {
       var blob = new Blob(['window.ROUTE_DATA = ' + JSON.stringify(data, null, 2) + ';\n'], { type: 'text/javascript' });
       var a = el('a', { href: URL.createObjectURL(blob), download: 'routes.js' });
       document.body.appendChild(a); a.click(); a.remove();
+    }
+    dl.addEventListener('click', function () {
+      // Lokaal (server.py) wordt routes.js direct overschreven; online valt dit terug op downloaden.
+      fetch('save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.status);
+          try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+          status.textContent = 'Opgeslagen in routes.js (' + new Date().toLocaleTimeString() + ').';
+        })
+        .catch(function () {
+          download();
+          status.textContent = 'Direct opslaan kan hier niet; routes.js is gedownload. Vervang het bestand naast index.html.';
+        });
     });
     var reset = el('button', { type: 'button', class: 'btn danger' }, 'Concept wissen');
     reset.addEventListener('click', function () {
@@ -324,7 +338,8 @@
     });
     bottom.appendChild(dl); bottom.appendChild(reset);
     box.appendChild(bottom);
-    box.appendChild(el('p', { class: 'hint' }, 'Vervang na het downloaden het bestand routes.js naast index.html. Wijzigingen worden tussendoor in deze browser bewaard.'));
+    box.appendChild(status);
+    box.appendChild(el('p', { class: 'hint' }, 'Lokaal (docker compose) wordt routes.js direct bijgewerkt; online wordt het bestand gedownload. Wijzigingen worden tussendoor in deze browser bewaard.'));
   }
   function lines(v) { return v.split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
   function field(box, label, tag, value, onchange) {

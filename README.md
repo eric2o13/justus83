@@ -13,7 +13,7 @@ browser niet op Nederlands staat.
 | --- | --- |
 | `index.html` | De hele app (kaart, weergave en bewerkmodus) |
 | `routes.js` | De routes, de loopstappen en de plek van de huismarker |
-| `Dockerfile`, `compose.yaml` | Alleen om lokaal te draaien |
+| `server.py`, `compose.yaml`, `Dockerfile` | Alleen om lokaal te draaien en routes op te slaan |
 
 Er is geen buildstap. De kaart gebruikt [Leaflet](https://leafletjs.com) met
 OpenStreetMap als kaartlaag en de luchtfoto van PDOK als tweede laag.
@@ -28,7 +28,9 @@ OpenStreetMap als kaartlaag en de luchtfoto van PDOK als tweede laag.
 4. Vul de naam en de loopstappen in (één stap per regel, Nederlands en Engels).
    Kies ook het vervoermiddel (lopend, auto of fiets/scooter); dat bepaalt het
    icoontje bij de route. Een eigen emoji invullen kan ook.
-5. Klik op **Download routes.js** en vervang het bestand in deze repo.
+5. Klik op **Opslaan in routes.js**. Lokaal (zie hieronder) wordt `routes.js`
+   direct bijgewerkt; online wordt het bestand gedownload en vervang je het zelf.
+6. Commit en push `routes.js` om de wijziging te publiceren.
 
 Tussentijdse wijzigingen worden alleen in de eigen browser bewaard. Staat daar nog
 een oud concept, dan laadt **Concept wissen** de inhoud van `routes.js` opnieuw in.
@@ -39,8 +41,9 @@ een oud concept, dan laadt **Concept wissen** de inhoud van `routes.js` opnieuw 
 docker compose up -d
 ```
 
-De app staat dan op <http://localhost:8000>. De projectmap is live gekoppeld, dus
-een nieuwe `routes.js` is na een refresh zichtbaar. Stoppen kan met
+De app staat dan op <http://localhost:8000>. De projectmap is live gekoppeld en
+`server.py` schrijft opgeslagen routes direct naar `routes.js`. Zonder Docker kan
+het ook: `python3 server.py`. Stoppen kan met
 `docker compose down`.
 
 ## Publiceren
