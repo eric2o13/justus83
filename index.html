@@ -16,25 +16,33 @@
   header p { margin: 2px 0 0; font-size: 14px; opacity: .85; }
   header .grow { flex: 1; min-width: 0; }
   #lang { background: none; color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 14px; cursor: pointer; }
-  #main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  #map { flex: 0 0 52%; min-height: 240px; background: #ddd; }
-  #panel { flex: 1; overflow-y: auto; padding: 14px 16px 28px; }
-  #toggle { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 11px 16px; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-  body.map-full #map { flex: 1; }
-  body.map-full #panel { display: none; }
+  /* Smal scherm: filter boven de kaart, stappen eronder; beide inklapbaar. */
+  #main { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+  #map { flex: 1 0 200px; background: #ddd; }
+  #filters, #steps { flex: none; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 11px 16px; border: 0; border-bottom: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
+  #steps .bar { border-top: 1px solid var(--line); }
+  .bar::after { content: '\25B2'; font-size: 11px; color: var(--muted); }
+  .collapsed .bar::after { content: '\25BC'; }
+  .body { padding: 12px 16px 14px; overflow-y: auto; }
+  #filters .body { max-height: 34vh; }
+  #steps .body { max-height: 40vh; }
+  .collapsed .body { display: none; }
   @media (min-width: 860px) {
-    #toggle { display: none; }
-    body.map-full #panel { display: block; }
-    #main { flex-direction: row-reverse; }
-    #map { flex: 1; }
-    #panel { flex: 0 0 380px; border-right: 1px solid var(--line); }
+    #main { display: grid; grid-template-columns: 380px 1fr; grid-template-rows: auto 1fr; overflow: hidden; }
+    #filters { grid-column: 1; grid-row: 1; border-right: 1px solid var(--line); }
+    #steps { grid-column: 1; grid-row: 2; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+    #map { grid-column: 2; grid-row: 1 / 3; }
+    #filters .body, #steps .body { display: block; max-height: none; }
+    #steps .body { flex: 1; }
+    .bar { cursor: default; pointer-events: none; }
+    .bar::after { display: none; }
   }
   h2 { font-size: 16px; margin: 0 0 10px; }
   #chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { border: 2px solid var(--c, var(--ink)); background: var(--card); color: var(--ink); border-radius: 999px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; }
   .chip[aria-pressed="true"] { background: var(--c, var(--ink)); color: #fff; }
   .empty { color: var(--muted); background: var(--card); border: 1px dashed var(--line); border-radius: 10px; padding: 14px; }
-  #detail { margin-top: 16px; }
   #detail ol { margin: 0; padding: 0; list-style: none; counter-reset: s; }
   #detail li { counter-increment: s; position: relative; padding: 10px 12px 10px 48px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
   #detail li::before { content: counter(s); position: absolute; left: 12px; top: 9px; width: 26px; height: 26px; border-radius: 50%; background: var(--c, var(--ink)); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
@@ -52,14 +60,14 @@
   .home-icon span { transform: rotate(45deg); }
   .start-icon { background: #fff; border: 3px solid var(--c); border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.5); display: grid; place-items: center; font-size: 17px; line-height: 1; }
   #modes { display: flex; flex-wrap: wrap; gap: 8px; }
-  #modes:not(:empty) { margin-bottom: 16px; }
+  #modes:not(:empty) { margin-bottom: 12px; }
   .pt-icon { background: #fff; border: 3px solid var(--ink); border-radius: 50%; cursor: move; }
   .me-icon { background: #1a73e8; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 6px rgba(26,115,232,.25); }
   .route-line { stroke-dasharray: 2 14; animation: march 1s linear infinite; }
   @keyframes march { to { stroke-dashoffset: -16; } }
   @media (prefers-reduced-motion: reduce) { .route-line { animation: none; } }
   /* editor */
-  #editor { margin-top: 20px; padding: 14px; background: #fff8e1; border: 1px solid #e8d48a; border-radius: 10px; }
+  #editor { margin-top: 16px; padding: 14px; background: #fff8e1; border: 1px solid #e8d48a; border-radius: 10px; }
   #editor label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
   #editor input, #editor textarea, #editor select { width: 100%; font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid #cfc7a4; border-radius: 6px; }
   #editor textarea { min-height: 96px; resize: vertical; }
@@ -80,14 +88,20 @@
     <button id="lang" type="button"></button>
   </header>
   <div id="main">
+    <section id="filters">
+      <button id="filtersBar" class="bar" type="button" aria-controls="filtersBody"></button>
+      <div id="filtersBody" class="body">
+        <div id="modes"></div>
+        <div id="chips"></div>
+      </div>
+    </section>
     <div id="map"></div>
-    <button id="toggle" type="button" aria-controls="panel"></button>
-    <section id="panel">
-      <div id="modes"></div>
-      <h2 id="q"></h2>
-      <div id="chips"></div>
-      <div id="detail"></div>
-      <div id="editor" hidden></div>
+    <section id="steps">
+      <button id="stepsBar" class="bar" type="button" aria-controls="stepsBody"></button>
+      <div id="stepsBody" class="body">
+        <div id="detail"></div>
+        <div id="editor" hidden></div>
+      </div>
     </section>
   </div>
 </div>
@@ -103,26 +117,26 @@
       sub: 'Galerij, 1e verdieping – midden van het complex',
       q: 'Vanaf welke kant kom je?',
       none: 'Er zijn nog geen routes ingesteld.',
-      pick: 'Kies hierboven waar je vandaan komt. De route verschijnt op de kaart.',
       gmaps: 'Navigeer naar startpunt (Google Maps)',
       locate: 'Toon mijn locatie',
       noloc: 'Locatie niet beschikbaar.',
       carHours: 'Met de auto kun je alleen tussen {from} en {to} uur naar binnen.',
+      carSunday: 'Op zondag kun je met de auto niet naar binnen.',
       carClosed: 'Nu gesloten voor auto\u2019s.',
-      bigMap: 'Grotere kaart', showSteps: 'Toon de loopstappen', showRoutes: 'Kies een route',
+      steps: 'Routebeschrijving',
       aerial: 'Luchtfoto', street: 'Kaart', other: 'English'
     },
     en: {
       sub: 'Gallery, 1st floor (one level up) – middle of the complex',
       q: 'Which side are you coming from?',
       none: 'No routes have been set up yet.',
-      pick: 'Choose where you are coming from. The route will appear on the map.',
       gmaps: 'Navigate to starting point (Google Maps)',
       locate: 'Show my location',
       noloc: 'Location unavailable.',
       carHours: 'Cars can only enter between {from} and {to}.',
+      carSunday: 'Cars cannot enter on Sundays.',
       carClosed: 'Currently closed for cars.',
-      bigMap: 'Larger map', showSteps: 'Show the directions', showRoutes: 'Choose a route',
+      steps: 'Directions',
       aerial: 'Aerial photo', street: 'Map', other: 'Nederlands'
     }
   };
@@ -172,7 +186,7 @@
   if (selected && !hasMode(selected, modeFilter)) modeFilter = modesOf(selected)[0]; // een directe link (?route=) bepaalt het filter
 
   // ---------- kaart ----------
-  var map = L.map('map').setView(data.home, 18);
+  var map = L.map('map', { zoomSnap: 0.25 }).setView(data.home, 18);
   var aerial = L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', {
     maxZoom: 22, maxNativeZoom: 21, attribution: 'Luchtfoto &copy; <a href="https://www.pdok.nl">PDOK</a> (CC BY 4.0)'
   });
@@ -230,7 +244,7 @@
       L.marker(pts[0], { interactive: false, icon: L.divIcon({ className: '', html: '<div class="start-icon" style="min-width:32px;height:32px;padding:0 4px;white-space:nowrap;border-radius:16px;--c:' + selected.color + '"></div>', iconSize: [32, 32], iconAnchor: [16, 16] }) }).addTo(routeLayer)
         .getElement().firstChild.textContent = iconOf(selected);
     }
-    if (fit && pts.length) map.fitBounds(L.latLngBounds(pts.concat([data.home])), { padding: [40, 40], maxZoom: 20 });
+    if (fit && pts.length) map.fitBounds(L.latLngBounds(pts.concat([data.home])), { padding: [28, 28], maxZoom: 20 });
   }
 
   // ---------- paneel ----------
@@ -238,9 +252,9 @@
     var t = T[lang];
     document.documentElement.lang = lang;
     $('sub').textContent = t.sub;
-    $('q').textContent = t.q;
     $('lang').textContent = t.other;
     buildLayerControl();
+    updateSections();
 
     var used = [];
     data.routes.forEach(function (r) { modesOf(r).forEach(function (m) { if (used.indexOf(m) < 0) used.push(m); }); });
@@ -259,7 +273,11 @@
     data.routes.forEach(function (r) {
       if (modeFilter && !hasMode(r, modeFilter)) return;
       var b = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(r === selected), style: '--c:' + r.color }, chipLabel(r));
-      b.addEventListener('click', function () { selected = r; render(true); });
+      b.addEventListener('click', function () {
+        selected = r;
+        if (!EDIT) { filtersOpen = false; stepsOpen = true; } // keuze gemaakt: ruimte voor kaart en stappen
+        render(true);
+      });
       chips.appendChild(b); chipButtons.push({ r: r, b: b });
     });
 
@@ -268,10 +286,10 @@
     var carShown = modeFilter === 'car' || (!modeFilter && selected && hasMode(selected, 'car'));
     if (ch && ch.from && ch.to && carShown) {
       var now = new Date(), hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
-      var closed = hm < ch.from || hm >= ch.to;
+      var closed = hm < ch.from || hm >= ch.to || (ch.closedSunday && now.getDay() === 0);
       var note = el('p', { class: 'notice' + (closed ? ' closed' : '') });
       if (closed) note.appendChild(el('strong', null, t.carClosed));
-      note.appendChild(document.createTextNode('\uD83D\uDD57 ' + t.carHours.replace('{from}', ch.from).replace('{to}', ch.to)));
+      note.appendChild(document.createTextNode('\uD83D\uDD57 ' + t.carHours.replace('{from}', ch.from).replace('{to}', ch.to) + (ch.closedSunday ? ' ' + t.carSunday : '')));
       d.appendChild(note);
     }
     if (selected) {
@@ -279,8 +297,6 @@
       var ol = el('ol', { style: '--c:' + selected.color });
       steps.forEach(function (s) { ol.appendChild(el('li', null, s)); });
       d.appendChild(ol);
-    } else if (data.routes.length) {
-      d.appendChild(el('p', { class: 'empty' }, t.pick));
     }
     var actions = el('div', { class: 'actions' });
     if (selected && selected.points && selected.points.length) {
@@ -292,34 +308,39 @@
     actions.appendChild(loc);
     d.appendChild(actions);
 
+    updateSections();
+    map.invalidateSize();
     drawRoute(fit);
-    updateToggle();
     if (EDIT) renderEditor();
   }
 
-  // Op smalle schermen: paneel inklappen zodat de kaart het hele scherm vult.
-  var mapFull = false;
-  function updateToggle() {
-    var t = T[lang], b = $('toggle');
-    b.setAttribute('aria-expanded', String(!mapFull));
-    b.textContent = mapFull
-      ? '\u25B2 ' + (selected ? t.showSteps : t.showRoutes)
-      : '\u25BC ' + t.bigMap;
+  // Inklapbare secties (alleen op smalle schermen; op brede schermen staan ze altijd open).
+  var filtersOpen = !selected || EDIT, stepsOpen = !!selected || EDIT; // zonder route valt er nog niets te lezen
+  function updateSections() {
+    var t = T[lang];
+    $('filters').classList.toggle('collapsed', !filtersOpen);
+    $('steps').classList.toggle('collapsed', !stepsOpen);
+    $('filtersBar').setAttribute('aria-expanded', String(filtersOpen));
+    $('stepsBar').setAttribute('aria-expanded', String(stepsOpen));
+    // Ingeklapt toont de balk de gekozen route, zodat die zichtbaar blijft.
+    $('filtersBar').textContent = !filtersOpen && selected ? chipLabel(selected) : t.q;
+    $('stepsBar').textContent = t.steps;
   }
-  $('toggle').addEventListener('click', function () {
-    mapFull = !mapFull;
-    document.body.classList.toggle('map-full', mapFull);
-    updateToggle();
+  function toggleSection(which) {
+    if (which === 'filters') filtersOpen = !filtersOpen; else stepsOpen = !stepsOpen;
+    updateSections();
     map.invalidateSize();
     if (!EDIT) drawRoute(true);
-  });
+  }
+  $('filtersBar').addEventListener('click', function () { toggleSection('filters'); });
+  $('stepsBar').addEventListener('click', function () { toggleSection('steps'); });
 
   map.on('locationfound', function (e) {
     if (!meMarker) {
       meMarker = L.marker(e.latlng, { interactive: false, icon: L.divIcon({ className: '', html: '<div class="me-icon" style="width:18px;height:18px"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
       var b = L.latLngBounds([e.latlng, data.home]);
       if (selected && selected.points) b.extend(selected.points);
-      map.fitBounds(b, { padding: [40, 40], maxZoom: 20 });
+      map.fitBounds(b, { padding: [28, 28], maxZoom: 20 });
     } else meMarker.setLatLng(e.latlng);
   });
   map.on('locationerror', function () { alert(T[lang].noloc); });
@@ -409,6 +430,16 @@
       l.appendChild(i); times.appendChild(l);
     });
     box.appendChild(times);
+    var sl = el('label', { style: 'font-weight:400' });
+    var sc = el('input', { type: 'checkbox', style: 'width:auto;margin-right:6px' });
+    sc.checked = !!hours.closedSunday;
+    sc.addEventListener('change', function () {
+      hours.closedSunday = sc.checked;
+      if (hours.from || hours.to) { data.hours = data.hours || {}; data.hours.car = hours; }
+      save(); render(false);
+    });
+    sl.appendChild(sc); sl.appendChild(document.createTextNode('Op zondag gesloten voor auto\u2019s'));
+    box.appendChild(sl);
 
     var bottom = el('div', { class: 'actions' });
     var dl = el('button', { type: 'button', class: 'btn primary' }, 'Opslaan in routes.js');

@@ -338,7 +338,8 @@ window.ROUTE_DATA = {
   "hours": {
     "car": {
       "from": "08:00",
-      "to": "20:00"
+      "to": "20:00",
+      "closedSunday": true
     }
   }
 };
