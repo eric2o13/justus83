@@ -19,7 +19,12 @@
   #main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   #map { flex: 0 0 52%; min-height: 240px; background: #ddd; }
   #panel { flex: 1; overflow-y: auto; padding: 14px 16px 28px; }
+  #toggle { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 11px 16px; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  body.map-full #map { flex: 1; }
+  body.map-full #panel { display: none; }
   @media (min-width: 860px) {
+    #toggle { display: none; }
+    body.map-full #panel { display: block; }
     #main { flex-direction: row-reverse; }
     #map { flex: 1; }
     #panel { flex: 0 0 380px; border-right: 1px solid var(--line); }
@@ -76,6 +81,7 @@
   </header>
   <div id="main">
     <div id="map"></div>
+    <button id="toggle" type="button" aria-controls="panel"></button>
     <section id="panel">
       <div id="modes"></div>
       <h2 id="q"></h2>
@@ -103,6 +109,7 @@
       noloc: 'Locatie niet beschikbaar.',
       carHours: 'Met de auto kun je alleen tussen {from} en {to} uur naar binnen.',
       carClosed: 'Nu gesloten voor auto\u2019s.',
+      bigMap: 'Grotere kaart', showSteps: 'Toon de loopstappen', showRoutes: 'Kies een route',
       aerial: 'Luchtfoto', street: 'Kaart', other: 'English'
     },
     en: {
@@ -115,6 +122,7 @@
       noloc: 'Location unavailable.',
       carHours: 'Cars can only enter between {from} and {to}.',
       carClosed: 'Currently closed for cars.',
+      bigMap: 'Larger map', showSteps: 'Show the directions', showRoutes: 'Choose a route',
       aerial: 'Aerial photo', street: 'Map', other: 'Nederlands'
     }
   };
@@ -285,8 +293,26 @@
     d.appendChild(actions);
 
     drawRoute(fit);
+    updateToggle();
     if (EDIT) renderEditor();
   }
+
+  // Op smalle schermen: paneel inklappen zodat de kaart het hele scherm vult.
+  var mapFull = false;
+  function updateToggle() {
+    var t = T[lang], b = $('toggle');
+    b.setAttribute('aria-expanded', String(!mapFull));
+    b.textContent = mapFull
+      ? '\u25B2 ' + (selected ? t.showSteps : t.showRoutes)
+      : '\u25BC ' + t.bigMap;
+  }
+  $('toggle').addEventListener('click', function () {
+    mapFull = !mapFull;
+    document.body.classList.toggle('map-full', mapFull);
+    updateToggle();
+    map.invalidateSize();
+    if (!EDIT) drawRoute(true);
+  });
 
   map.on('locationfound', function (e) {
     if (!meMarker) {
